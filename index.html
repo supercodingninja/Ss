@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>SCN Audio Translator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --bg-card-hover: #222230;
+            --accent-gold: #c9a84c;
+            --accent-gold-light: #e8c96a;
+            --accent-gold-dark: #a88a3d;
+            --accent-purple: #8b5cf6;
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+            --text-primary: #f0f0f5;
+            --text-secondary: #a0a0b0;
+            --text-muted: #606070;
+            --border-subtle: rgba(201,168,76,0.15);
+            --border-active: rgba(201,168,76,0.4);
+            --glass-bg: rgba(18,18,26,0.85);
+            --glass-border: rgba(201,168,76,0.1);
+            --shadow-glow: 0 0 30px rgba(201,168,76,0.15);
+            --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Animated background */
+        .bg-mesh {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(139,92,246,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(201,168,76,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(59,130,246,0.04) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: var(--accent-gold);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: floatParticle 15s infinite ease-in-out;
+        }
+        @keyframes floatParticle {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
+            25% { transform: translateY(-30px) translateX(15px); opacity: 0.6; }
+            50% { transform: translateY(-60px) translateX(-10px); opacity: 0.2; }
+            75% { transform: translateY(-20px) translateX(25px); opacity: 0.5; }
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 16px 0 24px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-purple));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--bg-primary);
+            box-shadow: 0 4px 15px rgba(201,168,76,0.3);
+        }
+
+        .brand-text {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent-gold-light), var(--accent-gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* Language Switcher */
+        .lang-switcher {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            position: relative;
+            box-shadow: var(--shadow-card);
+        }
+
+        .lang-btn {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .lang-btn.active {
+            color: var(--bg-primary);
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-gold-dark));
+            box-shadow: 0 4px 20px rgba(201,168,76,0.4);
+        }
+
+        .lang-btn .flag {
+            font-size: 18px;
+        }
+
+        .swap-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-secondary);
+            color: var(--accent-gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 2;
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
+        .swap-btn:hover, .swap-btn:active {
+            background: var(--accent-gold);
+            color: var(--bg-primary);
+            transform: rotate(180deg);
+            border-color: var(--accent-gold);
+        }
+
+        .swap-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Mode Selector */
+        .mode-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 14px 12px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mode-tab .mode-icon {
+            font-size: 24px;
+        }
+
+        .mode-tab.active {
+            border-color: var(--accent-gold);
+            background: linear-gradient(135deg, rgba(201,168,76,0.15), rgba(139,92,246,0.1));
+            color: var(--accent-gold-light);
+            box-shadow: 0 0 20px rgba(201,168,76,0.1);
+        }
+
+        /* Main Translation Area */
+        .translation-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+            transition: all 0.3s ease;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .panel-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .panel-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .panel-btn:hover, .panel-btn:active {
+            background: var(--accent-gold);
+            color: var(--bg-primary);
+            border-color: var(--accent-gold);
+        }
+
+        .panel-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .panel-text {
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            min-height: 60px;
+            word-wrap: break-word;
+        }
+
+        .panel-text.placeholder {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .panel-text .translated {
+            color: var(--accent-gold-light);
+            font-weight: 500;
+        }
+
+        /* Audio Waveform */
+        .waveform-container {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            margin: 12px 0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .waveform-container.active {
+            opacity: 1;
+        }
+
+        .wave-bar {
+            width: 4px;
+            background: linear-gradient(to top, var(--accent-gold), var(--accent-purple));
+            border-radius: 2px;
+            transition: height 0.1s ease;
+            animation: wavePulse 0.8s ease-in-out infinite alternate;
+        }
+
+        @keyframes wavePulse {
+            0% { height: 8px; opacity: 0.4; }
+            100% { height: 40px; opacity: 1; }
+        }
+
+        /* Main Record Button */
+        .record-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .record-btn {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-gold-dark));
+            color: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 8px 30px rgba(201,168,76,0.4), 0 0 60px rgba(201,168,76,0.15);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .record-btn:active {
+            transform: scale(0.92);
+        }
+
+        .record-btn.recording {
+            background: linear-gradient(135deg, var(--accent-red), #dc2626);
+            box-shadow: 0 8px 30px rgba(239,68,68,0.4), 0 0 60px rgba(239,68,68,0.15);
+            animation: recordPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes recordPulse {
+            0%, 100% { box-shadow: 0 8px 30px rgba(239,68,68,0.4), 0 0 60px rgba(239,68,68,0.15); }
+            50% { box-shadow: 0 8px 40px rgba(239,68,68,0.6), 0 0 80px rgba(239,68,68,0.25); }
+        }
+
+        .record-btn svg {
+            width: 36px;
+            height: 36px;
+            transition: all 0.3s ease;
+        }
+
+        .record-btn.recording svg {
+            transform: scale(0.8);
+        }
+
+        .record-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .record-label .lang-indicator {
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        /* AirPods Status */
+        .airpods-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+
+        .airpods-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .airpods-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .airpods-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .airpods-state {
+            font-size: 11px;
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+
+        .airpods-state.disconnected {
+            color: var(--accent-red);
+        }
+
+        /* Settings Panel */
+        .settings-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .settings-toggle:hover {
+            border-color: var(--border-active);
+            background: var(--bg-card-hover);
+        }
+
+        .settings-toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .settings-toggle-icon {
+            font-size: 18px;
+        }
+
+        .toggle-switch {
+            width: 48px;
+            height: 26px;
+            background: var(--bg-secondary);
+            border-radius: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, var(--accent-gold), var(--accent-gold-dark));
+            border-color: transparent;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            top: 1px;
+            left: 2px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(22px);
+        }
+
+        /* History */
+        .history-section {
+            margin-top: 8px;
+        }
+
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .history-title {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .history-clear {
+            font-size: 12px;
+            color: var(--accent-red);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .history-clear:hover {
+            background: rgba(239,68,68,0.1);
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: var(--border-subtle);
+            border-radius: 2px;
+        }
+
+        .history-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            border-color: var(--border-active);
+            background: var(--bg-card-hover);
+        }
+
+        .history-item-lang {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--accent-gold);
+            margin-bottom: 4px;
+        }
+
+        .history-item-text {
+            font-size: 13px;
+            color: var(--text-primary);
+            line-height: 1.5;
+            margin-bottom: 4px;
+        }
+
+        .history-item-translation {
+            font-size: 13px;
+            color: var(--accent-gold-light);
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .history-item-time {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px 0 8px;
+            border-top: 1px solid var(--border-subtle);
+            margin-top: auto;
+        }
+
+        .footer-brand {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .footer-brand span {
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--bg-card);
+            border: 1px solid var(--border-active);
+            border-radius: 14px;
+            padding: 14px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+            box-shadow: var(--shadow-glow);
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Pulsing ring around record button */
+        .record-ring {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-gold);
+            opacity: 0;
+            animation: ringPulse 2s ease-out infinite;
+        }
+
+        .record-btn.recording .record-ring {
+            border-color: var(--accent-red);
+            animation: ringPulse 1.5s ease-out infinite;
+        }
+
+        @keyframes ringPulse {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 380px) {
+            .app-container { padding: 16px; }
+            .brand-text { font-size: 18px; }
+            .lang-btn { font-size: 12px; padding: 10px 12px; }
+            .record-btn { width: 84px; height: 84px; }
+            .record-btn svg { width: 30px; height: 30px; }
+        }
+
+        /* Scrollbar styling for webkit */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 3px; }
+
+        /* Selection */
+        ::selection {
+            background: rgba(201,168,76,0.3);
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="brand">
+                <div class="brand-icon">&#x1F50A;</div>
+                <div class="brand-text">SCN Translator</div>
+            </div>
+            <div class="brand-sub">Real-Time Audio Translation</div>
+        </header>
+
+        <!-- Language Switcher -->
+        <div class="lang-switcher">
+            <button class="lang-btn active" id="btnFrom" onclick="setFromLang('es')">
+                <span class="flag">&#x1F1EA;&#x1F1F8;</span>
+                <span>Spanish</span>
+            </button>
+            <button class="swap-btn" onclick="swapLanguages()" aria-label="Swap languages">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 16V4M7 4L3 8M7 4l4 4"/>
+                    <path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
+                </svg>
+            </button>
+            <button class="lang-btn" id="btnTo" onclick="setToLang('en')">
+                <span class="flag">&#x1F1FA;&#x1F1F8;</span>
+                <span>English</span>
+            </button>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="mode-tabs">
+            <button class="mode-tab active" id="modeAudio" onclick="setMode('audio')">
+                <span class="mode-icon">&#x1F3A4;</span>
+                <span>Audio</span>
+            </button>
+            <button class="mode-tab" id="modeText" onclick="setMode('text')">
+                <span class="mode-icon">&#x1F4DD;</span>
+                <span>Type</span>
+            </button>
+            <button class="mode-tab" id="modeConversation" onclick="setMode('conversation')">
+                <span class="mode-icon">&#x1F5E3;&#xFE0F;</span>
+                <span>Convo</span>
+            </button>
+        </div>
+
+        <!-- AirPods Status -->
+        <div class="airpods-status" id="airpodsStatus">
+            <div class="airpods-icon">&#x1F3A7;</div>
+            <div class="airpods-info">
+                <div class="airpods-name">AirPods (3rd Gen)</div>
+                <div class="airpods-state" id="airpodsState">Tap to connect audio output</div>
+            </div>
+        </div>
+
+        <!-- Translation Panels -->
+        <div class="translation-area">
+            <!-- Input Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-label" id="inputLabel">Spanish (Speaking)</span>
+                    <div class="panel-actions">
+                        <button class="panel-btn" onclick="clearInput()" title="Clear">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                        </button>
+                        <button class="panel-btn" onclick="copyInput()" title="Copy">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-text placeholder" id="inputText">Tap the microphone and start speaking...</div>
+                <!-- Waveform -->
+                <div class="waveform-container" id="waveform">
+                    <!-- Bars generated by JS -->
+                </div>
+                <!-- Text Input (hidden by default, shown in text mode) -->
+                <textarea id="textInput" style="display:none; width:100%; background:transparent; border:none; color:var(--text-primary); font-size:16px; font-family:inherit; resize:none; outline:none; line-height:1.6; min-height:60px;" placeholder="Type here to translate..."></textarea>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-label" id="outputLabel">English (Translation)</span>
+                    <div class="panel-actions">
+                        <button class="panel-btn" onclick="speakTranslation()" title="Speak in AirPods">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>
+                        </button>
+                        <button class="panel-btn" onclick="copyOutput()" title="Copy">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-text placeholder" id="outputText">Translation will appear here...</div>
+            </div>
+        </div>
+
+        <!-- Record Button -->
+        <div class="record-section">
+            <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+                <div class="record-ring"></div>
+                <svg id="micIcon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                </svg>
+                <svg id="stopIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                    <rect x="6" y="6" width="12" height="12" rx="2"/>
+                </svg>
+            </button>
+            <div class="record-label">
+                <span id="recordStatus">Tap to start listening</span><br>
+                <span class="lang-indicator" id="listenLang">Spanish &#x2192; English</span>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="settings-toggle" onclick="toggleAutoSpeak()">
+            <div class="settings-toggle-label">
+                <span class="settings-toggle-icon">&#x1F3A7;</span>
+                <span>Auto-speak to AirPods</span>
+            </div>
+            <div class="toggle-switch active" id="autoSpeakToggle"></div>
+        </div>
+
+        <div class="settings-toggle" onclick="toggleContinuous()">
+            <div class="settings-toggle-label">
+                <span class="settings-toggle-icon">&#x1F504;</span>
+                <span>Continuous conversation mode</span>
+            </div>
+            <div class="toggle-switch" id="continuousToggle"></div>
+        </div>
+
+        <!-- History -->
+        <div class="history-section">
+            <div class="history-header">
+                <span class="history-title">&#x1F4CB; Recent Translations</span>
+                <button class="history-clear" onclick="clearHistory()">Clear All</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <!-- History items injected by JS -->
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-brand">
+                &copy; 2026 SCN Audio Translator | <span>&#x1D439;&#x1D45F;&#x1D452;&#x1D451;&#x1D45B;&#x1D45F;&#x1D456;&#x1D450;&#x1D458; &#x1D447;&#x1D45B;&#x1D45C;&#x1D45A;&#x1D44E;&#x1D460;</span>, The Super Coding Ninja&trade;
+            </div>
+        </footer>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================
+        // SCN AUDIO TRANSLATOR - CORE ENGINE
+        // ============================================
+
+        // --- STATE MANAGEMENT ---
+        const state = {
+            fromLang: 'es',
+            toLang: 'en',
+            mode: 'audio', // audio | text | conversation
+            isRecording: false,
+            autoSpeak: true,
+            continuousMode: false,
+            recognition: null,
+            audioContext: null,
+            analyser: null,
+            mediaStream: null,
+            history: JSON.parse(localStorage.getItem('scn_translator_history') || '[]'),
+            isSpeaking: false,
+            conversationInterval: null
+        };
+
+        // Language configurations
+        const languages = {
+            es: { name: 'Spanish', flag: '&#x1F1EA;&#x1F1F8;', voices: ['es-ES', 'es-MX', 'es-US', 'es-419'] },
+            en: { name: 'English', flag: '&#x1F1FA;&#x1F1F8;', voices: ['en-US', 'en-GB', 'en-AU', 'en-CA'] },
+            // Extended for future
+            fr: { name: 'French', flag: '&#x1F1EB;&#x1F1F7;', voices: ['fr-FR', 'fr-CA'] },
+            de: { name: 'German', flag: '&#x1F1E9;&#x1F1EA;', voices: ['de-DE'] },
+            pt: { name: 'Portuguese', flag: '&#x1F1F5;&#x1F1F9;', voices: ['pt-BR', 'pt-PT'] },
+            it: { name: 'Italian', flag: '&#x1F1EE;&#x1F1F9;', voices: ['it-IT'] }
+        };
+
+        // DOM Elements
+        const els = {
+            btnFrom: document.getElementById('btnFrom'),
+            btnTo: document.getElementById('btnTo'),
+            inputLabel: document.getElementById('inputLabel'),
+            outputLabel: document.getElementById('outputLabel'),
+            inputText: document.getElementById('inputText'),
+            outputText: document.getElementById('outputText'),
+            textInput: document.getElementById('textInput'),
+            recordBtn: document.getElementById('recordBtn'),
+            micIcon: document.getElementById('micIcon'),
+            stopIcon: document.getElementById('stopIcon'),
+            recordStatus: document.getElementById('recordStatus'),
+            listenLang: document.getElementById('listenLang'),
+            waveform: document.getElementById('waveform'),
+            historyList: document.getElementById('historyList'),
+            toast: document.getElementById('toast'),
+            autoSpeakToggle: document.getElementById('autoSpeakToggle'),
+            continuousToggle: document.getElementById('continuousToggle'),
+            airpodsState: document.getElementById('airpodsState')
+        };
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        function init() {
+            generateParticles();
+            generateWaveform();
+            renderHistory();
+            updateUI();
+            checkAudioOutput();
+
+            // Text input handler
+            els.textInput.addEventListener('input', debounce(() => {
+                const text = els.textInput.value.trim();
+                if (text) {
+                    translateText(text);
+                }
+            }, 500));
+
+            // Keyboard shortcut: Space to toggle recording
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && state.mode === 'audio' && document.activeElement !== els.textInput) {
+                    e.preventDefault();
+                    toggleRecording();
+                }
+            });
+
+            // Load voices when ready
+            if ('speechSynthesis' in window) {
+                speechSynthesis.onvoiceschanged = () => {
+                    console.log('Voices loaded:', speechSynthesis.getVoices().length);
+                };
+            }
+        }
+
+        // Generate floating particles
+        function generateParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.top = Math.random() * 100 + '%';
+                p.style.animationDelay = Math.random() * 15 + 's';
+                p.style.animationDuration = (10 + Math.random() * 10) + 's';
+                container.appendChild(p);
+            }
+        }
+
+        // Generate waveform bars
+        function generateWaveform() {
+            for (let i = 0; i < 20; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'wave-bar';
+                bar.style.height = '8px';
+                bar.style.animationDelay = (i * 0.05) + 's';
+                bar.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
+                els.waveform.appendChild(bar);
+            }
+        }
+
+        // ============================================
+        // LANGUAGE MANAGEMENT
+        // ============================================
+
+        function setFromLang(lang) {
+            if (state.toLang === lang) {
+                // Swap if same
+                state.toLang = state.fromLang;
+            }
+            state.fromLang = lang;
+            updateUI();
+            showToast(`${languages[lang].name} set as source`);
+        }
+
+        function setToLang(lang) {
+            if (state.fromLang === lang) {
+                state.fromLang = state.toLang;
+            }
+            state.toLang = lang;
+            updateUI();
+            showToast(`${languages[lang].name} set as target`);
+        }
+
+        function swapLanguages() {
+            const temp = state.fromLang;
+            state.fromLang = state.toLang;
+            state.toLang = temp;
+            updateUI();
+            showToast(`Switched: ${languages[state.fromLang].name} &#x2194; ${languages[state.toLang].name}`);
+        }
+
+        function updateUI() {
+            const from = languages[state.fromLang];
+            const to = languages[state.toLang];
+
+            // Update buttons
+            els.btnFrom.innerHTML = `<span class="flag">${from.flag}</span><span>${from.name}</span>`;
+            els.btnTo.innerHTML = `<span class="flag">${to.flag}</span><span>${to.name}</span>`;
+
+            // Update labels
+            els.inputLabel.textContent = `${from.name} (Speaking)`;
+            els.outputLabel.textContent = `${to.name} (Translation)`;
+
+            // Update listen indicator
+            els.listenLang.innerHTML = `${from.name} &#x2192; ${to.name}`;
+
+            // Update active states
+            els.btnFrom.classList.toggle('active', true);
+            els.btnTo.classList.toggle('active', true);
+
+            // Update recognition language if active
+            if (state.recognition) {
+                state.recognition.lang = getSpeechLang(state.fromLang);
+            }
+        }
+
+        function getSpeechLang(langCode) {
+            const lang = languages[langCode];
+            return lang.voices[0] || langCode;
+        }
+
+        // ============================================
+        // MODE SWITCHING
+        // ============================================
+
+        function setMode(mode) {
+            state.mode = mode;
+
+            // Update tabs
+            ['audio', 'text', 'conversation'].forEach(m => {
+                document.getElementById('mode' + m.charAt(0).toUpperCase() + m.slice(1))
+                    .classList.toggle('active', m === mode);
+            });
+
+            // Handle UI changes
+            if (mode === 'text') {
+                els.inputText.style.display = 'none';
+                els.textInput.style.display = 'block';
+                els.waveform.style.display = 'none';
+                els.recordBtn.style.opacity = '0.5';
+                els.recordBtn.style.pointerEvents = 'none';
+                els.recordStatus.textContent = 'Type to translate';
+                stopRecording();
+            } else {
+                els.inputText.style.display = 'block';
+                els.textInput.style.display = 'none';
+                els.waveform.style.display = 'flex';
+                els.recordBtn.style.opacity = '1';
+                els.recordBtn.style.pointerEvents = 'auto';
+                els.recordStatus.textContent = state.isRecording ? 'Listening...' : 'Tap to start listening';
+            }
+
+            if (mode === 'conversation') {
+                state.continuousMode = true;
+                els.continuousToggle.classList.add('active');
+                showToast('Conversation mode: Auto-translates both directions');
+                if (!state.isRecording) toggleRecording();
+            }
+        }
+
+        // ============================================
+        // SPEECH RECOGNITION (Web Speech API)
+        // ============================================
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Speech recognition not supported. Use text mode.');
+                return null;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = getSpeechLang(state.fromLang);
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                state.isRecording = true;
+                updateRecordingUI(true);
+                startWaveformAnimation();
+                showToast(`Listening for ${languages[state.fromLang].name}...`);
+            };
+
+            recognition.onresult = (event) => {
+                let finalTranscript = '';
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (interimTranscript) {
+                    els.inputText.textContent = interimTranscript;
+                    els.inputText.classList.remove('placeholder');
+                }
+
+                if (finalTranscript) {
+                    els.inputText.textContent = finalTranscript;
+                    els.inputText.classList.remove('placeholder');
+                    translateText(finalTranscript);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                if (event.error === 'not-allowed') {
+                    showToast('Microphone access denied. Check permissions.');
+                } else if (event.error === 'no-speech') {
+                    // Auto-restart in continuous mode
+                    if (state.continuousMode) {
+                        setTimeout(() => {
+                            if (state.isRecording) recognition.start();
+                        }, 500);
+                    }
+                } else {
+                    showToast('Listening error. Try again.');
+                }
+            };
+
+            recognition.onend = () => {
+                if (state.continuousMode && state.isRecording) {
+                    // Auto-restart for conversation mode
+                    try { recognition.start(); } catch(e) {}
+                } else {
+                    state.isRecording = false;
+                    updateRecordingUI(false);
+                    stopWaveformAnimation();
+                }
+            };
+
+            return recognition;
+        }
+
+        function toggleRecording() {
+            if (state.mode === 'text') return;
+
+            if (state.isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        function startRecording() {
+            if (!state.recognition) {
+                state.recognition = initSpeechRecognition();
+            }
+            if (!state.recognition) return;
+
+            try {
+                state.recognition.lang = getSpeechLang(state.fromLang);
+                state.recognition.start();
+            } catch (e) {
+                // Already started, restart
+                try {
+                    state.recognition.stop();
+                    setTimeout(() => state.recognition.start(), 200);
+                } catch(e2) {}
+            }
+        }
+
+        function stopRecording() {
+            state.isRecording = false;
+            state.continuousMode = false;
+            els.continuousToggle.classList.remove('active');
+
+            if (state.recognition) {
+                try { state.recognition.stop(); } catch(e) {}
+            }
+            updateRecordingUI(false);
+            stopWaveformAnimation();
+
+            if (state.mediaStream) {
+                state.mediaStream.getTracks().forEach(t => t.stop());
+                state.mediaStream = null;
+            }
+        }
+
+        function updateRecordingUI(recording) {
+            els.recordBtn.classList.toggle('recording', recording);
+            els.micIcon.style.display = recording ? 'none' : 'block';
+            els.stopIcon.style.display = recording ? 'block' : 'none';
+            els.recordStatus.textContent = recording ? 'Listening...' : 'Tap to start listening';
+        }
+
+        // ============================================
+        // WAVEFORM ANIMATION (Real audio analysis)
+        // ============================================
+
+        async function startWaveformAnimation() {
+            els.waveform.classList.add('active');
+
+            try {
+                state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                state.analyser = state.audioContext.createAnalyser();
+                const source = state.audioContext.createMediaStreamSource(state.mediaStream);
+                source.connect(state.analyser);
+                state.analyser.fftSize = 64;
+
+                const dataArray = new Uint8Array(state.analyser.frequencyBinCount);
+                const bars = els.waveform.querySelectorAll('.wave-bar');
+
+                function animate() {
+                    if (!state.isRecording) return;
+                    state.analyser.getByteFrequencyData(dataArray);
+
+                    bars.forEach((bar, i) => {
+                        const value = dataArray[i % dataArray.length] || 0;
+                        const height = Math.max(4, (value / 255) * 50);
+                        bar.style.height = height + 'px';
+                        bar.style.opacity = 0.4 + (value / 255) * 0.6;
+                    });
+
+                    requestAnimationFrame(animate);
+                }
+                animate();
+            } catch (e) {
+                // Fallback: CSS animation already running
+                console.log('Audio analysis not available, using CSS fallback');
+            }
+        }
+
+        function stopWaveformAnimation() {
+            els.waveform.classList.remove('active');
+            const bars = els.waveform.querySelectorAll('.wave-bar');
+            bars.forEach(bar => {
+                bar.style.height = '8px';
+                bar.style.opacity = '0.4';
+            });
+
+            if (state.audioContext) {
+                state.audioContext.close();
+                state.audioContext = null;
+            }
+        }
+
+        // ============================================
+        // TRANSLATION ENGINE
+        // ============================================
+
+        async function translateText(text) {
+            if (!text.trim()) return;
+
+            els.outputText.textContent = 'Translating...';
+            els.outputText.classList.remove('placeholder');
+
+            try {
+                // Try LibreTranslate API (free, no key required for demo)
+                const response = await fetch('https://libretranslate.de/translate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        q: text,
+                        source: state.fromLang,
+                        target: state.toLang,
+                        format: 'text'
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayTranslation(text, data.translatedText);
+                    return;
+                }
+            } catch (e) {
+                console.log('LibreTranslate failed, trying fallback...');
+            }
+
+            // Fallback: MyMemory API (free tier)
+            try {
+                const response = await fetch(
+                    `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${state.fromLang}|${state.toLang}`
+                );
+                const data = await response.json();
+                if (data.responseData && data.responseData.translatedText) {
+                    displayTranslation(text, data.responseData.translatedText);
+                    return;
+                }
+            } catch (e) {
+                console.log('MyMemory failed, using offline fallback...');
+            }
+
+            // Ultimate fallback: Show original with note
+            displayTranslation(text, `[Offline] ${text} (Translation requires internet)`);
+        }
+
+        function displayTranslation(original, translated) {
+            els.outputText.innerHTML = `<span class="translated">${escapeHtml(translated)}</span>`;
+            els.outputText.classList.remove('placeholder');
+
+            // Add to history
+            addToHistory(original, translated);
+
+            // Auto-speak if enabled
+            if (state.autoSpeak && !state.isSpeaking) {
+                speakText(translated, state.toLang);
+            }
+
+            // In conversation mode, auto-swap and listen for response
+            if (state.continuousMode && state.mode === 'conversation') {
+                setTimeout(() => {
+                    // Swap languages for the reply
+                    const temp = state.fromLang;
+                    state.fromLang = state.toLang;
+                    state.toLang = temp;
+                    updateUI();
+
+                    // Restart listening in new language
+                    if (state.recognition) {
+                        try { state.recognition.stop(); } catch(e) {}
+                        setTimeout(() => {
+                            state.recognition.lang = getSpeechLang(state.fromLang);
+                            try { state.recognition.start(); } catch(e) {}
+                        }, 300);
+                    }
+                }, 2000);
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ============================================
+        // TEXT-TO-SPEECH (AirPods Output)
+        // ============================================
+
+        function speakText(text, langCode) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Text-to-speech not supported');
+                return;
+            }
+
+            // Cancel any ongoing speech
+            speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            const lang = languages[langCode];
+            utterance.lang = lang.voices[0] || langCode;
+            utterance.rate = 0.95;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            // Try to find best voice
+            const voices = speechSynthesis.getVoices();
+            const preferredVoice = voices.find(v =>
+                lang.voices.some(lv => v.lang.startsWith(lv))
+            );
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+
+            utterance.onstart = () => {
+                state.isSpeaking = true;
+                showToast(`Speaking in ${lang.name}...`);
+            };
+
+            utterance.onend = () => {
+                state.isSpeaking = false;
+            };
+
+            utterance.onerror = () => {
+                state.isSpeaking = false;
+            };
+
+            speechSynthesis.speak(utterance);
+        }
+
+        function speakTranslation() {
+            const text = els.outputText.textContent;
+            if (text && !text.includes('Translation will appear')) {
+                speakText(text, state.toLang);
+            }
+        }
+
+        // ============================================
+        // AIRPODS / AUDIO OUTPUT DETECTION
+        // ============================================
+
+        async function checkAudioOutput() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const audioOutputs = devices.filter(d => d.kind === 'audiooutput');
+
+                // Check for Bluetooth audio (AirPods typically show as Bluetooth)
+                const bluetoothDevice = audioOutputs.find(d =>
+                    d.label.toLowerCase().includes('airpods') ||
+                    d.label.toLowerCase().includes('bluetooth')
+                );
+
+                if (bluetoothDevice) {
+                    els.airpodsState.textContent = `Connected: ${bluetoothDevice.label}`;
+                    els.airpodsState.classList.remove('disconnected');
+                } else {
+                    els.airpodsState.textContent = 'Tap to route audio to AirPods';
+                    els.airpodsState.classList.add('disconnected');
+                }
+            } catch (e) {
+                els.airpodsState.textContent = 'Audio output detection unavailable';
+            }
+        }
+
+        // AirPods status click handler
+        document.getElementById('airpodsStatus').addEventListener('click', async () => {
+            try {
+                // Request audio permission to detect devices
+                await navigator.mediaDevices.getUserMedia({ audio: true });
+                checkAudioOutput();
+                showToast('Audio output refreshed. Audio will route to your connected device.');
+            } catch (e) {
+                showToast('Allow microphone access to detect audio devices');
+            }
+        });
+
+        // ============================================
+        // SETTINGS TOGGLES
+        // ============================================
+
+        function toggleAutoSpeak() {
+            state.autoSpeak = !state.autoSpeak;
+            els.autoSpeakToggle.classList.toggle('active', state.autoSpeak);
+            showToast(state.autoSpeak ? 'Auto-speak: ON' : 'Auto-speak: OFF');
+        }
+
+        function toggleContinuous() {
+            state.continuousMode = !state.continuousMode;
+            els.continuousToggle.classList.toggle('active', state.continuousMode);
+            showToast(state.continuousMode ? 'Continuous mode: ON' : 'Continuous mode: OFF');
+
+            if (state.continuousMode && state.mode !== 'conversation') {
+                setMode('conversation');
+            }
+        }
+
+        // ============================================
+        // HISTORY MANAGEMENT
+        // ============================================
+
+        function addToHistory(original, translated) {
+            const item = {
+                from: state.fromLang,
+                to: state.toLang,
+                original,
+                translated,
+                timestamp: new Date().toISOString()
+            };
+
+            state.history.unshift(item);
+            if (state.history.length > 50) state.history.pop();
+
+            localStorage.setItem('scn_translator_history', JSON.stringify(state.history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (state.history.length === 0) {
+                els.historyList.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px; font-size:13px;">No translations yet</div>';
+                return;
+            }
+
+            els.historyList.innerHTML = state.history.slice(0, 20).map(item => {
+                const time = new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const fromLang = languages[item.from];
+                const toLang = languages[item.to];
+                return `
+                    <div class="history-item" onclick="loadHistoryItem('${escapeHtml(item.original)}', '${escapeHtml(item.translated)}')">
+                        <div class="history-item-lang">${fromLang.flag} ${fromLang.name} &#x2192; ${toLang.flag} ${toLang.name}</div>
+                        <div class="history-item-text">${escapeHtml(item.original)}</div>
+                        <div class="history-item-translation">${escapeHtml(item.translated)}</div>
+                        <div class="history-item-time">${time}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function loadHistoryItem(original, translated) {
+            els.inputText.textContent = original;
+            els.inputText.classList.remove('placeholder');
+            els.outputText.innerHTML = `<span class="translated">${translated}</span>`;
+            els.outputText.classList.remove('placeholder');
+        }
+
+        function clearHistory() {
+            state.history = [];
+            localStorage.removeItem('scn_translator_history');
+            renderHistory();
+            showToast('History cleared');
+        }
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+
+        function clearInput() {
+            els.inputText.textContent = 'Tap the microphone and start speaking...';
+            els.inputText.classList.add('placeholder');
+            els.outputText.textContent = 'Translation will appear here...';
+            els.outputText.classList.add('placeholder');
+            els.textInput.value = '';
+        }
+
+        function copyInput() {
+            const text = els.inputText.textContent;
+            if (!text.includes('Tap the microphone')) {
+                navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard'));
+            }
+        }
+
+        function copyOutput() {
+            const text = els.outputText.textContent;
+            if (!text.includes('Translation will appear')) {
+                navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard'));
+            }
+        }
+
+        function showToast(message) {
+            els.toast.innerHTML = message;
+            els.toast.classList.add('show');
+            setTimeout(() => els.toast.classList.remove('show'), 2500);
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // ============================================
+        // SERVICE WORKER (PWA)
+        // ============================================
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
+                self.addEventListener('install', e => self.skipWaiting());
+                self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+                self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline'))));
+            `)).catch(() => {});
+        }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
